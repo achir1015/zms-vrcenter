@@ -1,4 +1,13 @@
-# 資料助秘VR研習學習中心
+# 資料助秘VR研習學習中心 https://achir1015.github.io/zms-vrcenter/ 
+<img width="1920" height="1005" alt="image" src="https://github.com/user-attachments/assets/833a8854-e592-4d4e-94d4-028e9e91d5bb" />
+說明
+
+https://github.com/user-attachments/assets/2dfc0c65-49e2-4da6-800d-a35d48450d32
+
+VR內畫面分享
+
+https://github.com/user-attachments/assets/0e023d76-d9da-4fb9-a4da-b8df03d369e9
+
 
 Meta Quest Pro（OpenXR）的 3D VR 研習學習中心：半山腰三層樓建築，一樓會議室／休息區／簡介區（大螢幕導覽影片與 MV）／音樂欣賞／觀景台，二樓護理實作 3D／護理影音／電影播放室，三樓遊戲區；真人語音導覽、公共空間背景輕音樂。
 

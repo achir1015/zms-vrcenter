@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VR 畫面分享－資料助秘VR研習學習中心</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="share.webmanifest">
+<meta name="theme-color" content="#17222e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root { --bg:#0f1720; --card:#17222e; --line:#2a3a4a; --fg:#e8eef3; --muted:#9fb0bf; --accent:#1aa39a; --warn:#e0853a; --rec:#e04848; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 "Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  header .sp { flex:1; }
+  select, button { font:inherit; color:var(--fg); background:#223243; border:1px solid var(--line); border-radius:8px; padding:7px 12px; }
+  button { cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.rec { background:var(--rec); border-color:var(--rec); color:#fff; }
+  main { display:flex; flex-direction:column; align-items:center; padding:14px; gap:12px; }
+  #stage { position:relative; width:min(100%, 1280px); aspect-ratio:16/9; background:#000; border-radius:12px; overflow:hidden; border:1px solid var(--line); }
+  #v { width:100%; height:100%; object-fit:contain; display:block; }
+  #empty { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted); text-align:center; padding:20px; gap:8px; }
+  #badge { position:absolute; left:12px; top:12px; background:rgba(0,0,0,.55); padding:4px 10px; border-radius:20px; font-size:14px; }
+  #recbadge { position:absolute; right:12px; top:12px; background:var(--rec); padding:4px 10px; border-radius:20px; font-size:14px; display:none; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .note { color:var(--muted); font-size:14px; max-width:1280px; text-align:center; }
+  #meter { width:120px; height:8px; background:#223243; border-radius:4px; overflow:hidden; display:inline-block; vertical-align:middle; }
+  #meter i { display:block; height:100%; width:0; background:var(--accent); }
+  footer { color:var(--muted); font-size:13px; text-align:center; padding:10px; }
+  a { color:#6fd3cb; }
+  .box { display:flex; flex-direction:column; gap:10px; width:min(340px, 90vw); text-align:left; color:var(--fg); }
+  .box b { font-size:18px; }
+  .box input { font:inherit; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:#0f1720; color:var(--fg); }
+  .pw { -webkit-text-security:disc; }
+  #tun { width:min(100%, 1280px); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
+  #tunBody { flex:1; min-width:240px; display:flex; flex-direction:column; gap:8px; }
+  #tun .url { word-break:break-all; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  #tun .qr { width:170px; height:170px; background:#fff; border-radius:8px; }
+  #stage.full { position:fixed; inset:0; width:100vw; height:100vh; aspect-ratio:auto; border-radius:0; z-index:50; }
+  #stage.full #v { cursor:zoom-out; }
+  @media (max-width: 640px) {
+    header { padding:8px 10px; gap:8px; }
+    header h1 { font-size:16px; }
+    #dev { order:9; flex:1 1 100%; min-width:0; }
+    #back { display:none; }
+    main { padding:8px; }
+    .bar button { flex:1 1 40%; padding:12px 8px; }
+    #meter { width:80px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>📺 VR 畫面分享</h1>
+  <select id="dev"><option value="">（等待 VR 頭盔開始分享…）</option></select>
+  <span id="who" class="note"></span>
+  <span class="sp"></span>
+  <button id="bOut" style="display:none">登出</button>
+  <a href="index.html" id="back">回管理首頁</a>
+</header>
+<main>
+  <div id="stage">
+    <img id="v" alt="">
+    <div id="empty">
+      <div style="font-size:42px">🥽</div>
+      <div id="emptyMsg">目前沒有 VR 頭盔在分享畫面。</div>
+      <div class="note">請在 VR 裡打開「資料助秘VR研習學習中心」，並確認已連線到這台管理伺服器（主選單 → 設定 →「允許分享畫面」要打開）。</div>
+    </div>
+    <div id="badge"></div>
+    <div id="recbadge">● 錄影中 <span id="rect">00:00</span></div>
+  </div>
+  <div class="bar">
+    <button id="bListen">🔈 聽 VR 聲音</button>
+    <button id="bTalk">🎙️ 對 VR 說話</button>
+    <span><span id="meter"><i></i></span></span>
+    <button id="bRec">⏺ 開始錄影</button>
+    <button id="bShot">📷 截圖</button>
+    <button id="bFull">⛶ 全螢幕</button>
+  </div>
+  <div id="tun" style="display:none">
+    <div id="tunBody"></div>
+    <button id="tunBtn" class="on">開啟外出觀看網址</button>
+  </div>
+  <div class="note" id="tip">錄影會連同「VR 聲音」與「您的麥克風」一起錄進去，存成影片檔（電腦 Chrome／Edge 為 WebM，iPhone、iPad、Mac Safari 為 MP4）。</div>
+</main>
+<footer>資料助秘VR研習學習中心　開發：吳玉柱 先生 與 Claude AI Opus 5.5</footer>
+<script src="share.js"></script>
+</body>
+</html>

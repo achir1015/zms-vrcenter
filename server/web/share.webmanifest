@@ -1,0 +1,9 @@
+{
+  "name": "VR 畫面分享－資料助秘VR研習學習中心",
+  "short_name": "VR 畫面分享",
+  "start_url": "share.html",
+  "display": "standalone",
+  "background_color": "#0f1720",
+  "theme_color": "#17222e",
+  "icons": [{ "src": "icon.png", "sizes": "256x256", "type": "image/png" }]
+}

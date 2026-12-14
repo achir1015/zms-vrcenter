@@ -1,0 +1,25 @@
+# Godot
+.godot/
+*.import.tmp
+# Android 建置範本與輸出（很大，用 tools/build_quest.sh 重新產生）
+android/
+*.apk
+*.aab
+# 金鑰、權杖、本機資料（不可公開）
+data/
+*.jks
+*.keystore
+hf_token.txt
+# 管理伺服器：打包輸出、內附 MariaDB、開發資料
+server/build/
+server/dist/
+server/data/
+server/mariadb/
+server/data_web.log
+__pycache__/
+# 影片（含使用者的 MV 與示範影片，有版權；用 tools/make_video.sh、tools/xkv2ogv.py 產生）
+assets/video/
+# 其他
+*.log
+Thumbs.db
+.DS_Store

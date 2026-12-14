@@ -39,8 +39,8 @@ func in_public() -> bool:
 	if main == null or not main.has_method("current_spot"):
 		return false
 	var spot: String = main.current_spot()
-	if spot == "intro" and main.rooms and main.rooms.intro_mv_playing():
-		return false                    # 大螢幕正在播 MV（有歌聲）→ 背景音樂先停
+	if main.rooms and main.rooms.mv_playing_at(spot):
+		return false                    # 這裡的大螢幕正在播 MV（有歌聲）→ 背景音樂先停
 	return spot in PUBLIC
 
 

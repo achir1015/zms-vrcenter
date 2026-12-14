@@ -49,14 +49,30 @@ func _ready() -> void:
 
 
 ## 玩家走遠時暫停播放（省 Quest 的解碼效能），走近再繼續
-var _far_paused := false
+## hold：公共空間有好幾面 MV 螢幕時，只讓離玩家最近的那面播（聲音不重疊、Quest 只解一支影片）
+var _far := false
+var _hold := false
+var _auto_paused := false
 func set_far(far: bool) -> void:
-	if far and player.is_playing() and not player.paused:
+	_far = far
+	_apply_auto()
+
+
+func set_hold(hold: bool) -> void:
+	if hold == _hold:
+		return
+	_hold = hold
+	_apply_auto()
+
+
+func _apply_auto() -> void:
+	var want := _far or _hold
+	if want and player.is_playing() and not player.paused:
 		player.paused = true
-		_far_paused = true
-	elif not far and _far_paused:
+		_auto_paused = true
+	elif not want and _auto_paused:
 		player.paused = false
-		_far_paused = false
+		_auto_paused = false
 
 
 func _build_slide() -> void:
@@ -85,6 +101,8 @@ func play(path: String, cap := "") -> bool:
 	player.stop()
 	player.stream = load(path)
 	player.play()
+	_auto_paused = false
+	_apply_auto()
 	current = path
 	_idle.visible = false
 	_cap.text = cap

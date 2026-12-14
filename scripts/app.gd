@@ -213,6 +213,9 @@ func _load() -> void:
 		for k in d:
 			if settings.has(k):
 				settings[k] = d[k]
+	# Quest 上畫面分享偶爾會讓顯示晶片逾時當機（修正中）→ 頭盔預設關閉，要用時再到設定打開
+	if is_mobile() and not (typeof(d) == TYPE_DICTIONARY and d.has("share_on")):
+		settings.share_on = false
 	var u = _read_json("user://users.json")
 	if typeof(u) == TYPE_DICTIONARY:
 		users = u

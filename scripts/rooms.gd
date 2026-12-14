@@ -5,8 +5,10 @@ extends Node3D
 
 var panels := {}          # id -> Panel3D（教學示範、測試會用到）
 var screens := {}
-var intro_list: Array = []      # 一樓大螢幕播放清單 [{file, title}]
-var intro_idx := -1         # id -> VideoScreen
+var mv_list: Array = []         # 音樂 MV [{file, title}]（assets/video/mv/mv.json）
+var pub := {}                   # 公共空間 MV 螢幕 id -> {"list": [{file, title}], "idx": int}
+## 地點 → 該處的公共 MV 螢幕（播 MV 時背景輕音樂讓開）
+const PUB_SPOT := {"intro": "intro_screen", "entrance": "hall_screen", "lounge": "lounge_screen"}
 var props := {}           # 護理實作教室的道具 name -> Node3D（步驟提到時發光）
 var lights_cinema: Array = []
 var music3d: AudioStreamPlayer3D
@@ -67,17 +69,9 @@ func _lobby() -> void:
 	var scr := _screen("intro_screen", 4.6, Vector3(1.6, 2.15, Lay.Z0 + 0.2))
 	scr.title = "學習中心導覽影片"
 	# 播放清單：導覽影片＋songs_mv 音樂 MV（assets/video/mv，tools/xkv2ogv.py 由 .xkv 轉檔），依序輪播
-	intro_list = [{"file": "res://assets/video/center_tour.ogv", "title": ""}]
-	var fa := FileAccess.open("res://assets/video/mv/mv.json", FileAccess.READ)
-	if fa:
-		var mv = JSON.parse_string(fa.get_as_text())
-		if typeof(mv) == TYPE_ARRAY:
-			for it in mv:
-				intro_list.append({"file": "res://assets/video/mv/" + str(it.file), "title": "♪ " + str(it.title)})
-	scr.loop = intro_list.size() == 1
-	scr.finished.connect(func(): intro_next(1))
-	intro_next.call_deferred(0)
-	_panel("intro", IntroPage.new(), Vector2i(1000, 1200), 1.9, Vector3(-3.4, 1.85, Lay.Z0 + 0.22))
+	_load_mv()
+	_pub_screen("intro_screen", [{"file": "res://assets/video/center_tour.ogv", "title": ""}] + mv_list)
+	_panel("intro", IntroPage.new(), Vector2i(1000, 1580), 1.9, Vector3(-3.4, 1.95, Lay.Z0 + 0.22))
 	Kit.sign(self, "學習中心簡介區", Vector3(0, 3.95, Lay.Z0 + 0.2), 0.0, 3.0)
 	# 接待櫃台
 	Kit.box(self, Vector3(3.2, 1.05, 0.7), Vector3(-1.0, 0.52, 1.6), Kit.col(Color(0.95, 0.94, 0.92), 0.4))
@@ -92,25 +86,128 @@ func _lobby() -> void:
 		Kit.box(model, Vector3(0.6, 0.11, 0.36), Vector3(0, 0.04 + i * 0.13, 0), Kit.col(Color(0.96, 0.96, 0.95)), false)
 		Kit.box(model, Vector3(0.58, 0.1, 0.34), Vector3(0, 0.1 + i * 0.13, 0), Kit.glass(Color(0.6, 0.8, 0.9, 0.5)), false)
 	Kit.label(model, "學習中心模型", Vector3(0, -0.2, 0.36), 36, Ui.INK)
+	# 大門入口大廳：直立式大螢幕（面向大門）輪播音樂 MV
+	_mv_spot("hall_screen", "hall_mv", "大廳音樂 MV", Vector3(3.4, 0, 0.6), -30.0, 2.4, true)
 	World.plant(self, Vector3(-5.8, 0, -8.2))
 	World.plant(self, Vector3(5.8, 0, -8.2))
 	World.plant(self, Vector3(-3.0, 0, 8.2))
 	World.plant(self, Vector3(3.0, 0, 8.2))
 
 
-## 一樓大螢幕換片：step=1 下一部、-1 上一部、0 從頭
-func intro_next(step := 1) -> void:
-	var scr: VideoScreen = screens.get("intro_screen")
-	if scr == null or intro_list.is_empty():
+# ================= 公共空間 MV 螢幕 =================
+
+## 一組公共 MV 螢幕：螢幕（底部 1.0 公尺高）＋右側點歌小面板；stand＝直立式腳架，否則為電視櫃
+func _mv_spot(id: String, panel_id: String, heading: String, base: Vector3, yaw: float, width: float, stand: bool) -> void:
+	_load_mv()
+	var r := deg_to_rad(yaw)
+	var fwd := Vector3(sin(r), 0, cos(r))              # 螢幕正面朝向
+	var side := Vector3(cos(r), 0, -sin(r))           # 看著螢幕時的右手方向
+	var h := width * 9.0 / 16.0
+	var center := base + Vector3(0, 1.0 + h / 2.0, 0)
+	var dark := Kit.col(Color(0.12, 0.13, 0.15), 0.5, 0.3)
+	Kit.box(self, Vector3(width + 0.12, h + 0.12, 0.08), center - fwd * 0.05, dark, false, r)
+	if stand:
+		Kit.box(self, Vector3(0.14, 1.0, 0.1), base + Vector3(0, 0.5, 0) - fwd * 0.08, dark, true, r)
+		Kit.box(self, Vector3(1.0, 0.05, 0.6), base + Vector3(0, 0.025, 0), dark, false, r)
+	else:
+		Kit.box(self, Vector3(width * 0.9, 0.5, 0.45), base + Vector3(0, 0.25, 0) + fwd * 0.1, World.wood_mat(Color(0.4, 0.3, 0.22)), true, r)
+	var scr := _screen(id, width, center, yaw, Vector2i(1280, 720))
+	scr.title = heading
+	_pub_screen(id, mv_list.duplicate())
+	var pg := MvPage.new()
+	pg.screen_id = id
+	pg.heading = heading
+	_panel(panel_id, pg, Vector2i(700, 900), 1.0, base + side * (width / 2.0 + 0.7) + Vector3(0, 1.35, 0), yaw)
+
+func _load_mv() -> void:
+	if not mv_list.is_empty():
 		return
-	intro_idx = 0 if step == 0 else posmod(intro_idx + step, intro_list.size())
-	var it: Dictionary = intro_list[intro_idx]
+	var fa := FileAccess.open("res://assets/video/mv/mv.json", FileAccess.READ)
+	if fa:
+		var mv = JSON.parse_string(fa.get_as_text())
+		if typeof(mv) == TYPE_ARRAY:
+			for it in mv:
+				mv_list.append({"file": "res://assets/video/mv/" + str(it.file), "title": "♪ " + str(it.title)})
+
+
+func _pub_screen(id: String, list: Array) -> void:
+	var scr: VideoScreen = screens[id]
+	pub[id] = {"list": list, "idx": -1}
+	scr.loop = list.size() == 1
+	scr.finished.connect(func(): pub_next(id, 1))
+	if not list.is_empty():
+		pub_play.call_deferred(id, 0)
+
+
+## 換片：step=1 下一部、-1 上一部、0 從頭
+func pub_next(id: String, step := 1) -> void:
+	var p: Dictionary = pub.get(id, {})
+	if p.is_empty() or p.list.is_empty():
+		return
+	pub_play(id, 0 if step == 0 else posmod(int(p.idx) + step, p.list.size()))
+
+
+## 播指定的第幾部（清單裡的位置）
+func pub_play(id: String, idx: int) -> void:
+	var p: Dictionary = pub.get(id, {})
+	var scr: VideoScreen = screens.get(id)
+	if p.is_empty() or scr == null or idx < 0 or idx >= p.list.size():
+		return
+	p.idx = idx
+	var it: Dictionary = p.list[idx]
 	scr.play(it.file, it.title)
-	print("DIAG intro_screen ", intro_idx, " ", it.file.get_file())
+	print("DIAG ", id, " ", idx, " ", it.file.get_file())
+
+
+## 一樓簡介區大螢幕（舊名稱，面板與測試在用）
+func intro_next(step := 1) -> void:
+	pub_next("intro_screen", step)
+
+
+## 某個地點的公共螢幕是否正在播 MV（有歌聲 → 背景輕音樂先停）
+func mv_playing_at(spot: String) -> bool:
+	var id: String = PUB_SPOT.get(spot, "")
+	var p: Dictionary = pub.get(id, {})
+	if p.is_empty() or int(p.idx) < 0:
+		return false
+	return str(p.list[p.idx].title) != "" and (screens[id] as VideoScreen).is_playing()
 
 
 func intro_mv_playing() -> bool:
-	return intro_idx > 0 and screens.has("intro_screen") and (screens.intro_screen as VideoScreen).is_playing()
+	return mv_playing_at("intro")
+
+
+## 好幾面公共螢幕時，只讓離玩家最近（同一層、10 公尺內）的那面播放，其他暫停
+var _pub_t := 0.0
+func _process(dt: float) -> void:
+	_pub_t -= dt
+	if _pub_t > 0.0 or pub.size() < 2:
+		return
+	_pub_t = 0.5
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	# 選「10 公尺內、同一層」且最靠近視線正前方的螢幕（距離 ×（2－朝向），背後的螢幕分數會變很大）
+	var fwd := -cam.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var best := ""
+	var best_s := INF
+	for id in pub:
+		var panel: Node3D = panels.get(id)
+		if panel == null:
+			continue
+		var d := panel.global_position - cam.global_position
+		var flat := Vector3(d.x, 0, d.z)
+		var dist := flat.length()
+		if absf(d.y) > 3.2 or dist > 10.0:
+			continue
+		var score := dist * (2.0 - fwd.dot(flat / maxf(dist, 0.01)))
+		if score < best_s:
+			best_s = score
+			best = id
+	for id in pub:
+		(screens[id] as VideoScreen).set_hold(id != best)
 
 
 func _meeting() -> void:
@@ -146,6 +243,8 @@ func _lounge() -> void:
 	Kit.cyl(self, 0.16, 0.45, Vector3(-5.6, 1.3, 8.3), Kit.glass(Color(0.6, 0.8, 1.0, 0.5)))
 	Kit.sign(self, "休息空間區", Vector3(-10.0, 3.0, 8.7), PI, 2.4)
 	_panel("lounge", LoungePage.new(), Vector2i(800, 620), 1.0, Vector3(-6.0, 1.35, 2.6), -140.0)
+	# 電視：在沙發正前方（會議室玻璃牆前），輪播音樂 MV
+	_mv_spot("lounge_screen", "lounge_mv", "休息區音樂 MV", Vector3(-11.0, 0, 0.55), 0.0, 2.6, false)
 	World.plant(self, Vector3(-14.2, 0, 8.3))
 
 

@@ -56,7 +56,8 @@ func _ready() -> void:
 		if App.args.has("no-fov"):
 			xri.set("foveation_level", 0)
 			xri.set("foveation_dynamic", false)
-		if App.args.has("no-msaa"):
+		# Quest（相容渲染器）MSAA＋注視點渲染一起開，顯示晶片會逾時當機（kgsl gpu timeout）→ 手機型頭盔關 MSAA；--msaa 可強制開（測試用）
+		if App.args.has("no-msaa") or (App.is_mobile() and not App.args.has("msaa")):
 			get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 		if App.args.has("rtm"):
 			xri.set("render_target_size_multiplier", float(App.arg("rtm")))

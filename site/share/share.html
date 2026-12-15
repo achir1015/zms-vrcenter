@@ -36,6 +36,7 @@
   a { color:#6fd3cb; }
   .box { display:flex; flex-direction:column; gap:10px; width:min(340px, 90vw); text-align:left; color:var(--fg); }
   .box b { font-size:18px; }
+  #cast { margin-top:8px; } #cast summary { cursor:pointer; color:var(--fg); } #cast a { color:#5fd3c9; } #cast ol { margin:6px 0 0 1.2em; padding:0; }
   .box input { font:inherit; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:#0f1720; color:var(--fg); }
   .pw { -webkit-text-security:disc; }
   #tun { width:min(100%, 1280px); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
@@ -87,6 +88,12 @@
     <div id="tunBody"></div>
     <button id="tunBtn" class="on">開啟外出觀看網址</button>
   </div>
+  <details class="note" id="cast"><summary>🎥 要看 Quest 完整 VR 畫面？用 Meta「投放」</summary>
+    <div>Quest 頭盔為了不當機，這裡顯示的是「學員正在看的面板＋樓層位置圖」（聲音、對講、錄影都照常）。要看完整 VR 畫面：</div>
+    <ol><li>筆電用 Chrome 或 Edge 打開 <a href="https://www.oculus.com/casting" target="_blank" rel="noopener">oculus.com/casting</a>，登入頭盔的同一個 Meta 帳號；頭盔和筆電連同一個 Wi‑Fi。</li>
+    <li>頭盔按右手把的 Meta 鍵 → 快速設定 →「投放」→ 選「電腦」。</li>
+    <li>VR 畫面會出現在那個網頁上；聲音、對講仍可在本頁使用。</li></ol>
+  </details>
   <div class="note" id="tip">錄影會連同「VR 聲音」與「您的麥克風」一起錄進去，存成影片檔（電腦 Chrome／Edge 為 WebM，iPhone、iPad、Mac Safari 為 MP4）。</div>
 </main>
 <footer>資料助秘VR研習學習中心　開發：吳玉柱 先生 與 Claude AI Opus 5.5</footer>

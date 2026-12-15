@@ -91,7 +91,7 @@ func _settings() -> void:
 	_slider("音樂音量", 0.0, 1.0, 0.05, "music_volume")
 	_toggle("公共空間背景音樂", "bgm_on")
 	_slider("背景音樂音量", 0.0, 1.0, 0.05, "bgm_volume")
-	_toggle("允許分享畫面給管理電腦" + ("（Quest 測試中）" if App.is_mobile() else ""), "share_on")
+	_toggle("允許分享畫面給管理電腦", "share_on")
 	_toggle("真人語音", "voice_on")
 	_toggle("顯示字幕", "subtitles")
 	_toggle("眼控點選（VR）", "gaze_click")

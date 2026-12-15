@@ -2,7 +2,7 @@ extends Node
 ## 全域：版本、設定、使用者（帳號／權限）、學習紀錄、測試參數。
 ## 資料先存在本機 user://；之後可同步到「資料助秘VR管理伺服器」（MariaDB）。
 
-const APP_VERSION := "0.2.0"
+const APP_VERSION := "0.2.1"
 const APP_NAME := "資料助秘VR研習學習中心"
 const SHORT_NAME := "VR研習中心"
 const CREDIT := "開發：吳玉柱 先生 與 Claude AI Opus 5.5"
@@ -45,6 +45,7 @@ const DEFAULTS := {
 	"bgm_on": true,               # 公共空間背景輕音樂
 	"bgm_volume": 0.35,
 	"share_on": true,             # 允許把 VR 畫面分享給管理電腦觀看
+	"share_v2": false,            # 已套用 Quest 省電分享（舊版曾預設關閉分享）
 	"voice_on": true,
 	"subtitles": true,
 	"tutorial_done": false,
@@ -213,9 +214,10 @@ func _load() -> void:
 		for k in d:
 			if settings.has(k):
 				settings[k] = d[k]
-	# Quest 上畫面分享偶爾會讓顯示晶片逾時當機（修正中）→ 頭盔預設關閉，要用時再到設定打開
-	if is_mobile() and not (typeof(d) == TYPE_DICTIONARY and d.has("share_on")):
-		settings.share_on = false
+	# Quest 改用省電分享（面板畫面＋位置圖）後不再當機 → 舊版預設關閉的分享重新打開一次
+	if is_mobile() and not settings.share_v2:
+		settings.share_on = true
+		settings.share_v2 = true
 	var u = _read_json("user://users.json")
 	if typeof(u) == TYPE_DICTIONARY:
 		users = u

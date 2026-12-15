@@ -28,6 +28,9 @@ var _talk_gen: AudioStreamGeneratorPlayback
 var _talk_until := 0.0       # 正在播放觀看端說話（這段時間不回傳聲音，避免回音）
 var _src_rate := 48000.0
 var _phase := 0.0
+var board_vp: SubViewport   # Quest 省電分享：只畫 2D（面板畫面＋位置圖）
+var board: ShareBoard
+var _focus: Panel3D
 
 
 func _ready() -> void:
@@ -44,6 +47,25 @@ func _ready() -> void:
 	cam.fov = 80.0
 	cam.far = 1500.0 if not App.xr else 120.0
 	vp.add_child(cam)
+	if App.args.has("share-far"):        # 除錯：縮短旁觀鏡頭可見距離（少畫東西）
+		cam.far = float(App.arg("share-far"))
+	if App.args.has("share-noenv"):      # 除錯：旁觀鏡頭不畫天空／後製
+		var env := Environment.new()
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0.75, 0.8, 0.85)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.9, 0.9, 0.9)
+		cam.environment = env
+	if App.args.has("share-noshadow"):   # 除錯：旁觀畫面不畫陰影
+		vp.positional_shadow_atlas_size = 0
+	if panel_mode():
+		board_vp = SubViewport.new()
+		board_vp.size = Vector2i(ShareBoard.W, ShareBoard.H)
+		board_vp.disable_3d = true
+		board_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if App.args.has("share-always") else SubViewport.UPDATE_DISABLED
+		add_child(board_vp)
+		board = ShareBoard.new()
+		board_vp.add_child(board)
 	_http_frame = _mk_http()
 	_http_audio = _mk_http()
 	_http_talk = _mk_http()
@@ -67,16 +89,53 @@ func _ready() -> void:
 	_talk_gen = _talk_player.get_stream_playback()
 
 
+## 省電分享：只傳面板畫面＋位置圖（--share-board 才用；Quest 當機的真正原因是 MSAA＋注視點渲染，已在 main.gd 關 MSAA，3D 分享實測 7 分鐘穩定）
+func panel_mode() -> bool:
+	return App.args.has("share-board")
+
+
+## 學員正在看／操作的面板：雷射指著的優先，否則取面前 7 公尺內最正對的一塊
+func _focus_panel(src: Camera3D) -> Panel3D:
+	var pl = App.main.player if App.main else null
+	if pl and pl.get("_hover_panel"):
+		_focus = pl._hover_panel
+		return _focus
+	if src == null or App.main == null or App.main.rooms == null:
+		return _focus
+	var fwd := -src.global_transform.basis.z
+	var best: Panel3D = null
+	var bs := 0.55
+	for id in App.main.rooms.panels:
+		var p: Panel3D = App.main.rooms.panels[id]
+		if not is_instance_valid(p) or not p.is_visible_in_tree():
+			continue
+		var d: Vector3 = p.global_position - src.global_position
+		var dist := d.length()
+		if dist > 7.0 or dist < 0.1:
+			continue
+		var s := fwd.dot(d / dist) - dist * 0.03
+		if s > bs:
+			bs = s
+			best = p
+	if best:
+		_focus = best
+	elif _focus and is_instance_valid(_focus) and _focus.global_position.distance_to(src.global_position) > 9.0:
+		_focus = null
+	return _focus
+
+
 func _mk_http() -> HTTPRequest:
 	var h := HTTPRequest.new()
 	h.timeout = 4.0
-	h.use_threads = true
+	h.use_threads = not App.args.has("share-nothread")   # 除錯：不用背景執行緒送
 	add_child(h)
 	return h
 
 
 func active() -> bool:
-	return bool(App.settings.get("share_on", true)) and Net.status == "online" and Net.server_url != ""
+	if App.args.has("share-off"):         # 除錯：連線但完全不分享
+		return false
+	return (bool(App.settings.get("share_on", true)) or App.args.has("share-force")) and Net.status == "online" and Net.server_url != ""
 
 
 func _q() -> String:
@@ -94,7 +153,7 @@ func _process(dt: float) -> void:
 		return
 	# 旁觀鏡頭跟著使用者的頭（稍微平滑，觀看的人比較不暈）
 	var src := get_viewport().get_camera_3d()
-	if src and src != cam:
+	if src and src != cam and board == null:
 		var tf := src.global_transform
 		cam.global_transform = cam.global_transform.interpolate_with(tf, clampf(dt * 10.0, 0.0, 1.0)) if watchers > 0 else tf
 	_t -= dt
@@ -102,7 +161,7 @@ func _process(dt: float) -> void:
 		_t = 1.0 / float(App.arg("share-fps", str(FPS_WATCH))) if watchers > 0 else 2.0
 		_grab()
 	# 聲音：有人在看才送
-	if watchers > 0:
+	if watchers > 0 and not App.args.has("share-noaudio"):
 		_collect_audio()
 		_audio_t -= dt
 		if _audio_t <= 0.0 and not _busy_audio and _pcm.size() > 0:
@@ -123,7 +182,21 @@ func _process(dt: float) -> void:
 
 func _grab() -> void:
 	_busy_frame = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if App.args.has("share-norender"):   # 除錯：完全不畫不讀，只保留聲音／對講
+		_busy_frame = false
+		watchers = 1
+		return
+	var out_vp: SubViewport = vp
+	if board:
+		var src := get_viewport().get_camera_3d()
+		var yaw := src.global_rotation.y if src else 0.0
+		var pos: Vector3 = App.main.player.global_position if App.main and App.main.player else Vector3.ZERO
+		board.refresh(_focus_panel(src), pos, yaw, App.main.current_spot() if App.main else "")
+		out_vp = board_vp
+		if not App.args.has("share-always"):
+			board_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	elif not App.args.has("share-eye"):
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	# 等兩個畫格再讀回：顯示卡已畫完，讀取時主程式不用等（避免 VR 掉格）
 	for i in int(App.arg("share-wait", "2")):
@@ -133,11 +206,15 @@ func _grab() -> void:
 		if App.args.has("share-force"):
 			watchers = 1
 		return
-	var img := vp.get_texture().get_image()
+	var img := (get_viewport().get_texture().get_image() if App.args.has("share-eye") else out_vp.get_texture().get_image())   # share-eye：除錯，直接讀頭盔眼睛畫面
+	if img != null and App.args.has("share-eye"):
+		img.resize(vp.size.x, vp.size.y)
 	if img == null or not active():
 		_busy_frame = false
 		return
 	var jpg := img.save_jpg_to_buffer(0.62 if watchers > 0 else 0.4)
+	if App.args.has("share-dump"):       # 除錯：把送出的畫面存成檔案
+		img.save_png(App.arg("share-dump"))
 	var err := _http_frame.request_raw(Net.server_url + "/api/share/frame" + _q(), PackedStringArray(["Content-Type: image/jpeg"]), HTTPClient.METHOD_POST, jpg)
 	if err != OK:
 		_busy_frame = false

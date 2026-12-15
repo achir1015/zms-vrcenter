@@ -106,6 +106,8 @@ func _ready() -> void:
 		_build_xr_subtitles()
 	else:
 		_build_hud()
+		if App.args.has("no-hud"):          # 拍商店截圖：不顯示電腦版上方資訊列
+			hud.visible = false
 	Snd.line_started.connect(_on_line)
 	Snd.line_finished.connect(func(_id): _show_sub(""))
 	var start_spot := App.arg("spot", "outside" if not App.settings.tutorial_done else "entrance")

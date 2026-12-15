@@ -8,7 +8,8 @@ var screens := {}
 var mv_list: Array = []         # 音樂 MV [{file, title}]（assets/video/mv/mv.json）
 var pub := {}                   # 公共空間 MV 螢幕 id -> {"list": [{file, title}], "idx": int}
 ## 地點 → 該處的公共 MV 螢幕（播 MV 時背景輕音樂讓開）
-const PUB_SPOT := {"intro": "intro_screen", "entrance": "hall_screen", "lounge": "lounge_screen"}
+# 只有一樓大廳中央電視牆播 MV（_mv_spot 保留給日後其他空間用）
+const PUB_SPOT := {"intro": "intro_screen"}
 var props := {}           # 護理實作教室的道具 name -> Node3D（步驟提到時發光）
 var lights_cinema: Array = []
 var music3d: AudioStreamPlayer3D
@@ -86,8 +87,6 @@ func _lobby() -> void:
 		Kit.box(model, Vector3(0.6, 0.11, 0.36), Vector3(0, 0.04 + i * 0.13, 0), Kit.col(Color(0.96, 0.96, 0.95)), false)
 		Kit.box(model, Vector3(0.58, 0.1, 0.34), Vector3(0, 0.1 + i * 0.13, 0), Kit.glass(Color(0.6, 0.8, 0.9, 0.5)), false)
 	Kit.label(model, "學習中心模型", Vector3(0, -0.2, 0.36), 36, Ui.INK)
-	# 大門入口大廳：直立式大螢幕（面向大門）輪播音樂 MV
-	_mv_spot("hall_screen", "hall_mv", "大廳音樂 MV", Vector3(3.4, 0, 0.6), -30.0, 2.4, true)
 	World.plant(self, Vector3(-5.8, 0, -8.2))
 	World.plant(self, Vector3(5.8, 0, -8.2))
 	World.plant(self, Vector3(-3.0, 0, 8.2))
@@ -243,8 +242,6 @@ func _lounge() -> void:
 	Kit.cyl(self, 0.16, 0.45, Vector3(-5.6, 1.3, 8.3), Kit.glass(Color(0.6, 0.8, 1.0, 0.5)))
 	Kit.sign(self, "休息空間區", Vector3(-10.0, 3.0, 8.7), PI, 2.4)
 	_panel("lounge", LoungePage.new(), Vector2i(800, 620), 1.0, Vector3(-6.0, 1.35, 2.6), -140.0)
-	# 電視：在沙發正前方（會議室玻璃牆前），輪播音樂 MV
-	_mv_spot("lounge_screen", "lounge_mv", "休息區音樂 MV", Vector3(-11.0, 0, 0.55), 0.0, 2.6, false)
 	World.plant(self, Vector3(-14.2, 0, 8.3))
 
 

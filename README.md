@@ -9,6 +9,10 @@ VR內畫面分享
 https://github.com/user-attachments/assets/0e023d76-d9da-4fb9-a4da-b8df03d369e9
 
 
+https://github.com/user-attachments/assets/8ef67529-9945-48b7-aa8f-dfbd089abf70
+
+
+
 Meta Quest Pro（OpenXR）的 3D VR 研習學習中心：半山腰三層樓建築，一樓會議室／休息區／簡介區（大螢幕導覽影片與 MV）／音樂欣賞／觀景台，二樓護理實作 3D／護理影音／電影播放室，三樓遊戲區；真人語音導覽、公共空間背景輕音樂。
 
 - **VR 端**：Godot 4.7.2＋OpenXR（Quest 用相容渲染器＋眼動注視點渲染，維持每秒 72 格）

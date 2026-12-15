@@ -1,5 +1,7 @@
 # 資料助秘VR研習學習中心 https://achir1015.github.io/zms-vrcenter/ 
 <img width="1920" height="1005" alt="image" src="https://github.com/user-attachments/assets/833a8854-e592-4d4e-94d4-028e9e91d5bb" />
+<img width="640" height="360" alt="image" src="https://github.com/user-attachments/assets/2bb500a1-0165-4b6c-86b0-960834ca1cc6" />
+
 說明
 
 https://github.com/user-attachments/assets/2dfc0c65-49e2-4da6-800d-a35d48450d32

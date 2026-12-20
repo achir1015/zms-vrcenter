@@ -13,7 +13,8 @@ var noise := FastNoiseLite.new()
 var doors: Array = []          # 自動門 [{node, axis, open_dir, closed, center}]
 
 
-func build(p_low: bool) -> void:
+## step：每完成一段就呼叫（await），讓 VR 載入畫面有機會更新（Meta 要求啟動 4 秒內要有畫面）
+func build(p_low: bool, step := Callable()) -> void:
 	low = p_low
 	Kit.low = low
 	rng.seed = 7
@@ -21,13 +22,24 @@ func build(p_low: bool) -> void:
 	noise.frequency = 0.004
 	noise.fractal_octaves = 4
 	_environment()
+	await _step(step, "天空")
 	_terrain()
+	await _step(step, "山坡地形")
 	if not App.args.has("no-ridges"):
 		_ridges()
+		await _step(step, "遠山")
 	if not App.args.has("no-trees"):
 		_trees()
+		await _step(step, "樹林")
 	_plaza()
+	await _step(step, "廣場")
 	_building()
+	await _step(step, "學習中心大樓")
+
+
+func _step(step: Callable, what: String) -> void:
+	if step.is_valid():
+		await step.call(what)
 
 
 # ================= 天空、光線 =================

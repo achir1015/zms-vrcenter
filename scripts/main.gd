@@ -71,18 +71,23 @@ func _ready() -> void:
 		return
 	print("DIAG start xr=", App.xr, " os=", OS.get_name())
 	_low = App.is_mobile() or App.settings.quality == "low" or App.args.has("low")
-	world = World.new()
-	add_child(world)
-	world.build(_low)
-	rooms = preload("res://scripts/rooms.gd").new()
-	rooms.name = "Rooms"
-	add_child(rooms)
+	# 先建使用者（頭盔鏡頭）＋載入畫面，再分段建場景：Meta VRC.Quest.Performance.3 要求啟動 4 秒內要有跟著頭動的畫面或載入提示
 	player = preload("res://scripts/player.gd").new()
 	player.name = "Player"
 	add_child(player)
 	player.setup(App.xr)
+	player.set_physics_process(false)       # 地板還沒建好，先不要套重力
+	_build_loading()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	world = World.new()
+	add_child(world)
+	await world.build(_low, _load_step)
+	rooms = preload("res://scripts/rooms.gd").new()
+	rooms.name = "Rooms"
+	add_child(rooms)
 	player.menu_requested.connect(func(): toggle_menu())
-	rooms.build(self)
+	await rooms.build(self, _load_step)
 	if not App.args.has("no-merge"):
 		var skip: Array = rooms.props.values() + [rooms.turntable]
 		for d in world.doors:
@@ -112,11 +117,62 @@ func _ready() -> void:
 	Snd.line_finished.connect(func(_id): _show_sub(""))
 	var start_spot := App.arg("spot", "outside" if not App.settings.tutorial_done else "entrance")
 	player.go_spot.call_deferred(start_spot)
+	_finish_loading.call_deferred()
 	if not App.test_mode:
 		Updater.check.call_deferred()
 		if not App.settings.tutorial_done:
 			_first_run.call_deferred()
 	_run_test.call_deferred()
+
+
+# ================= 啟動載入畫面 =================
+
+var _loading: Label3D
+var _load_n := 0
+const LOAD_TOTAL := 17      # world 6 段＋rooms 11 區
+
+
+func _build_loading() -> void:
+	var env := WorldEnvironment.new()      # 世界還沒建好前的單色背景（world 建好後會被它的 WorldEnvironment 取代）
+	env.name = "LoadingEnv"
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.93, 0.95, 0.96)
+	add_child(env)
+	_loading = Label3D.new()
+	_loading.font = load("res://assets/fonts/ui_font.tres")
+	_loading.font_size = 64
+	_loading.pixel_size = 0.0016
+	_loading.modulate = Color(0.1, 0.25, 0.35)
+	_loading.outline_size = 0
+	_loading.no_depth_test = true
+	_loading.position = Vector3(0, 0, -1.6)
+	player.head.add_child(_loading)
+	_set_loading("準備中")
+
+
+func _set_loading(what: String) -> void:
+	var pct := int(100.0 * _load_n / LOAD_TOTAL)
+	var bar := "■".repeat(_load_n * 12 / LOAD_TOTAL) + "□".repeat(12 - _load_n * 12 / LOAD_TOTAL)
+	_loading.text = "資料助秘VR研習學習中心\n\n載入中… %d%%\n%s\n%s" % [pct, bar, what]
+
+
+func _load_step(what: String) -> void:
+	_load_n += 1
+	_set_loading(what)
+	print("DIAG load ", what, " @", Time.get_ticks_msec())
+	await get_tree().process_frame
+
+
+func _finish_loading() -> void:
+	var env := get_node_or_null("LoadingEnv")
+	if env:
+		env.queue_free()
+	if _loading:
+		_loading.queue_free()
+		_loading = null
+	player.set_physics_process(true)
+	print("DIAG loaded in ", Time.get_ticks_msec(), " ms")
 
 
 func _load_data() -> void:
@@ -293,7 +349,7 @@ var _diag_t := 0.0
 
 
 func _process(dt: float) -> void:
-	if player == null:
+	if player == null or _loading != null:
 		return
 	_diag_t += dt
 	if _diag_t > 5.0 and (App.xr or App.args.has("diag")):

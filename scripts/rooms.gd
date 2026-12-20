@@ -17,19 +17,15 @@ var turntable: Node3D
 var main: Node
 
 
-func build(p_main: Node) -> void:
+## step：每建好一區就呼叫（await），讓 VR 載入畫面更新
+func build(p_main: Node, step := Callable()) -> void:
 	main = p_main
-	_lobby()
-	_meeting()
-	_lounge()
-	_music()
-	_portal()
-	_practice()
-	_media()
-	_cinema()
-	_quiz_zone()
-	_games()
-	_elevators()
+	for part in [[_lobby, "大廳"], [_meeting, "會議室"], [_lounge, "休息區"], [_music, "音樂欣賞區"],
+			[_portal, "學習資源入口"], [_practice, "護理實作教室"], [_media, "影音教室"], [_cinema, "電影播放室"],
+			[_quiz_zone, "學科測驗區"], [_games, "遊戲空間"], [_elevators, "電梯"]]:
+		part[0].call()
+		if step.is_valid():
+			await step.call(part[1])
 
 
 ## 面板 → 功能代號（用伺服器帳號登入時，沒有權限的教室面板會鎖住）

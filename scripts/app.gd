@@ -2,7 +2,7 @@ extends Node
 ## 全域：版本、設定、使用者（帳號／權限）、學習紀錄、測試參數。
 ## 資料先存在本機 user://；之後可同步到「資料助秘VR管理伺服器」（MariaDB）。
 
-const APP_VERSION := "0.2.1"
+const APP_VERSION := "0.2.2"
 const APP_NAME := "資料助秘VR研習學習中心"
 const SHORT_NAME := "VR研習中心"
 const CREDIT := "開發：吳玉柱 先生 與 Claude AI Opus 5.5"

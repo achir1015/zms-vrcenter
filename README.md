@@ -2,6 +2,8 @@
 <img width="1920" height="1005" alt="image" src="https://github.com/user-attachments/assets/833a8854-e592-4d4e-94d4-028e9e91d5bb" />
 <img width="640" height="360" alt="image" src="https://github.com/user-attachments/assets/2bb500a1-0165-4b6c-86b0-960834ca1cc6" />
 
+**[在 Meta 商店免費下載（Quest 2／3／3S／Pro）](https://www.meta.com/experiences/1158804240335843/)**
+
 說明
 
 https://github.com/user-attachments/assets/2dfc0c65-49e2-4da6-800d-a35d48450d32

@@ -124,7 +124,8 @@ async function home() {
   }
   $("#main").innerHTML = `<h2>總覽</h2>${stats}
     <div class="card"><h3>Quest Pro 怎麼連到這台電腦</h3>
-      <ol><li>Quest Pro 和這台電腦連到<b>同一個 Wi-Fi／區網</b>。</li>
+      <ol><li>頭盔還沒安裝 App？到 <a href="https://www.meta.com/experiences/1158804240335843/" target="_blank" rel="noopener">Meta 商店免費下載</a>（也可以在頭盔的商店搜尋「資料助秘」）。</li>
+      <li>Quest Pro 和這台電腦連到<b>同一個 Wi-Fi／區網</b>。</li>
       <li>這個管理視窗保持開著（可以縮小）。第一次開啟時若 Windows 防火牆詢問，請按「允許」（私人網路）。</li>
       <li>戴上 Quest Pro 開啟「VR研習中心」，到一樓「學習資源入口」→「帳號登入」，會自動找到伺服器；點自己的名字、用數字鍵盤輸入 PIN 碼即可登入。</li>
       <li>找不到時可手動輸入這台電腦的位址：</li></ol>

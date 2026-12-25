@@ -45,6 +45,7 @@ func _ready() -> void:
 	add_child(vp)
 	cam = Camera3D.new()
 	cam.fov = 80.0
+	cam.cull_mask &= ~Panel3D.VIS_PRIVATE     # 感測面板不分享
 	cam.far = 1500.0 if not App.xr else 120.0
 	vp.add_child(cam)
 	if App.args.has("share-far"):        # 除錯：縮短旁觀鏡頭可見距離（少畫東西）

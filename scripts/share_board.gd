@@ -68,7 +68,7 @@ func refresh(p: Panel3D, pos: Vector3, yaw: float, sp: String) -> void:
 	player_yaw = yaw
 	floor_i = Lay.floor_of(pos.y)
 	spot = sp
-	panel_tex.texture = p.vp.get_texture() if p else null
+	panel_tex.texture = p.vp.get_texture() if p and not p.private else null
 	title.text = _name(p)
 	var s: Dictionary = Lay.SPOTS.get(sp, {})
 	place.text = "%s・%s" % [Lay.FLOORS[clampi(floor_i, 0, 2)], s.get("name", "")]
@@ -79,6 +79,8 @@ func refresh(p: Panel3D, pos: Vector3, yaw: float, sp: String) -> void:
 func _name(p: Panel3D) -> String:
 	if p == null:
 		return "（沒有看著面板）"
+	if p.private:
+		return Panel3D.PRIVATE_TEXT
 	if p.has_meta("screen"):
 		var t := str(p.get_meta("screen").get("title"))
 		return "大螢幕" + ("：" + t if t != "" and t != "<null>" else "")

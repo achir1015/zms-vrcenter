@@ -4,6 +4,9 @@ extends Node3D
 ## Player 的雷射（VR 手把）、滑鼠點擊或眼控停留，都轉成滑鼠事件送進 SubViewport。
 
 const LAYER_UI := 2
+const VIS_PRIVATE := 1 << 10        # 繪圖層：只有本人看得到（感測面板），分享鏡頭不畫
+const VIS_SHARE := 1 << 11          # 繪圖層：只有分享鏡頭看得到（「不分享」牌子）
+const PRIVATE_TEXT := "感測畫面不分享"
 
 var vp: SubViewport
 var ui: Control
@@ -17,6 +20,7 @@ var gaze := Vector2(-100, -100)      # 眼睛注視落點
 var dwell := 0.0                     # 0～1 眼控停留進度
 var _down := false
 var title := ""
+var private := false                 # 感測資料面板：不出現在畫面分享
 
 
 ## 建立面板：ui 是要顯示的 Control（會被撐滿），width_m 是實際寬度（公尺）
@@ -86,6 +90,33 @@ func _build(p_ui: Control) -> void:
 	area.add_child(cs)
 	area.set_meta("panel", self)
 	add_child(area)
+
+
+## 設為不分享：本人照常看得到，分享出去的畫面只看到一塊「感測畫面不分享」的牌子
+func set_private() -> void:
+	private = true
+	mesh.layers = VIS_PRIVATE
+	var cover := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = meters
+	cover.mesh = q
+	var m := StandardMaterial3D.new()    # 每片各自一份材質，才不會被合併網格（合併後圖層會消失）
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0.2, 0.24, 0.28)
+	cover.material_override = m
+	cover.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cover.layers = VIS_SHARE
+	add_child(cover)
+	var l := Label3D.new()
+	l.text = PRIVATE_TEXT
+	l.font = Ui.theme().default_font
+	l.font_size = 96
+	l.pixel_size = meters.x * 0.0011
+	l.modulate = Color.WHITE
+	l.outline_size = 0
+	l.position.z = 0.01
+	l.layers = VIS_SHARE
+	add_child(l)
 
 
 ## 世界座標落點 → 面板像素

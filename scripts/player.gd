@@ -52,6 +52,7 @@ func setup(p_xr: bool) -> void:
 		origin = XROrigin3D.new()
 		add_child(origin)
 		xr_cam = XRCamera3D.new()
+		xr_cam.cull_mask &= ~Panel3D.VIS_SHARE
 		xr_cam.near = 0.05
 		xr_cam.far = 1500.0
 		origin.add_child(xr_cam)
@@ -75,6 +76,7 @@ func setup(p_xr: bool) -> void:
 		head = xr_cam
 	else:
 		cam = Camera3D.new()
+		cam.cull_mask &= ~Panel3D.VIS_SHARE
 		cam.position.y = EYE_H
 		cam.fov = 72.0
 		cam.near = 0.05

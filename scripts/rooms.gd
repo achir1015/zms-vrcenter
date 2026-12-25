@@ -381,6 +381,8 @@ func _games() -> void:
 	_panel("lab_face", FaceDebugPage.new(), Vector2i(1100, 1000), 1.6, Vector3(6.6, y + 1.7, -1.6), 25.0)
 	_panel("lab_blink", BlinkPage.new(), Vector2i(900, 900), 1.3, Vector3(8.6, y + 1.7, -2.1), 0.0)
 	_panel("lab_gaze", GazeDebugPage.new(), Vector2i(900, 900), 1.3, Vector3(10.6, y + 1.7, -1.6), -25.0)
+	for id in ["lab_face", "lab_blink", "lab_gaze"]:      # 表情、眨眼、眼動屬於敏感資料，不出現在畫面分享
+		(panels[id] as Panel3D).set_private()
 	Kit.sign(self, "Quest Pro 感測實驗室", Vector3(8.6, y + 3.0, -2.2), 0.0, 3.2)
 	# 擺設：撞球桌、桌上冰球、街機、懶骨頭
 	pool_table(self, Vector3(-6.0, y, 5.0))
